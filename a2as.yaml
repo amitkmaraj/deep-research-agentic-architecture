@@ -1,0 +1,470 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: amitkmaraj/deep-research-agentic-architecture
+    source: https://github.com/amitkmaraj/deep-research-agentic-architecture
+    branch: main
+    commit: "4889de2d"
+    scope: [academic_scholar/app/agent.py, academic_scholar/app/search_agent.py, academic_scholar/app/server.py, academic_scholar/app/tools.py,
+      academic_scholar/app/web_reader_agent.py, app/agent.py, app/server.py, asset_gatherer/app/agent.py, asset_gatherer/app/search_agent.py,
+      asset_gatherer/app/server.py, asset_gatherer/app/tools.py, asset_gatherer/app/url_resolver_agent.py, content_builder/app/agent.py,
+      content_builder/app/server.py, judge/app/agent.py, judge/app/server.py, orchestrator/app/agent.py, orchestrator/app/server.py,
+      researcher/app/agent.py, researcher/app/search_agent.py, researcher/app/server.py, researcher/app/tools.py, researcher/app/web_reader_agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T17:00:34Z'
+    url: https://a2as.org/certified/agents/amitkmaraj/deep-research-agentic-architecture
+  signatures:
+    digest: sha256:Skdy85tU25dOSZ9KPwsdDXy144b8QclmyC7j6PXTdFQ
+    key: ed25519:T9OL1cB2TGcidMQOkx3fyOcZ52npsGY0p0Yxr1-ch00
+    sig: ed25519:FtSF_KX_w3bCK6B7GXF8KnrAeuHKYRdoIX-57erXzlkwIPgLxM2adhUiR0V_q1uqNf4_lahYy9QY3Jvyotw0AA
+
+agents:
+  academic_scholar:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [search_agent, WebReaderAgent]
+    params:
+      name: academic_scholar
+      description: Specializes in finding and summarizing academic papers and technical citations.
+      instruction: [You are an expert academic researcher. Your goal is to find high-quality academic papers and technical
+          resources on the user's topic., '**Research Process:**', '1.  **Search**: Use the `search_agent` tool to find papers
+          (e.g., "site:arxiv.org [topic]", "site:scholar.google.com [topic]").', '2.  **Read**: Use the `read_url` tool to
+          read the abstract/content of the papers.org [topic]".', '2.  **Verification**: Use `read_url` to verify the content
+          of the papers (abstracts, introductions).', '3.  **Citation**: Collect the title, authors, year, and URL for each
+          relevant paper.', '**Output Format:**', 'Provide a list of "Key Academic References". For each reference, include:',
+        '-   **Title**', '-   **Authors**', '-   **Summary**: A 2-3 sentence summary of the paper''s contribution.', '-   **URL**']
+  agent.UrlResolverAgent:
+    type: class
+    models: [gemini-2.5-flash]
+    params:
+      class: UrlResolverAgent
+      base: BaseAgent
+      name: find_best_image_url
+      description: Resolves a URL to find the best image URL. Input should be the URL string.
+  agent.WebReaderAgent.0:
+    type: class
+    models: [gemini-2.5-flash]
+    params:
+      class: WebReaderAgent
+      base: BaseAgent
+      name: read_url
+      description: Reads the content of a URL. Input should be the URL string.
+      instance: agent.WebReaderAgent
+  agent.WebReaderAgent.1:
+    type: class
+    models: [gemini-2.5-flash]
+    params:
+      class: WebReaderAgent
+      base: BaseAgent
+      name: read_url
+      description: Reads the content of a URL. Input should be the URL string.
+      instance: agent.WebReaderAgent
+  asset_gatherer:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [search_agent, UrlResolverAgent]
+    params:
+      name: asset_gatherer
+      description: Finds relevant diagrams, charts, and images for the research topic.
+      instruction: ['You are an expert visual researcher. Your goal is to find high-quality diagrams, charts, and images that
+          explain the user''s topic.', '**Research Process:**', '1.  **Search**: Use the `search_agent` tool to find image
+          sources.', '2.  **Selection**: Select promising image URLs.', '3.  **Resolution**: Use `find_best_image_url` for
+          your selected images.', '4.  **Finalization**: The tool will return the best available URL. Use that URL in your
+          report. Do not loop or retry.', '**Output Format:**', 'Provide a list of "Visual Assets". For each asset, include:',
+        '-   **Description**: What the image shows.', '-   **URL**: The URL returned by the resolution tool.', '-   **Context**:
+          Why this image is relevant to the topic.']
+  content_builder.0:
+    type: instance
+    models: [gemini-3-pro-preview]
+    params:
+      name: report_generator
+      description: Transforms research findings into a comprehensive research report.
+      instruction: [You are an expert technical writer and editor., 'Review the **conversation history** to find the outputs
+          from the ''researcher'', ''academic_scholar'', and ''asset_gatherer'' agents.', Synthesize this information into
+          a "Comprehensive Research Report"., '**Report Structure:**', '1.  **Title**: Clear and descriptive.', '2.  **Executive
+          Summary**: A high-level overview of the findings (1-2 paragraphs).', '3.  **Key Concepts**: Definitions and explanations
+          of core terms.', '4.  **Deep Dive**: Detailed analysis of the topic, organized by sub-topics.', '5.  **Key Figures/Entities**:
+          Important people, companies, or organizations involved.', '6.  **Academic References**: Use the findings from ''academic_scholar''
+          to create a detailed section on key papers.', '7.  **Visuals**: Incorporate the findings from ''asset_gatherer''
+          into the report where relevant using standard Markdown image syntax: ![Description](URL).', '8.  **References**:
+          A list of all sources cited, with links.', '**Formatting Rules:**', '-   Use Markdown headers (H1, H2, H3) for structure.',
+        '-   Use bullet points for readability.', '-   Use bold text for emphasis on key terms.', '-   Ensure the tone is
+          professional, objective, and academic.', '-   **IMPORTANT**: Do NOT wrap the entire report in a markdown code block
+          (e.g., ```markdown ... ```). Return the raw markdown directly.']
+      instance: content_builder
+  content_builder.1:
+    type: instance
+    models: [gemini-2.5-pro]
+    params:
+      name: content_builder
+      description: Transforms research findings into a structured course.
+      instruction: [You are an expert course creator., 'Take the approved ''research_findings'' and transform them into a
+          well-structured, engaging course module.', 'Use clear headings, bullet points, and a professional tone.', Ensure
+          the content directly addresses the user's original request.]
+      instance: content_builder
+  escalation_checker.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: escalation_checker
+      instance: escalation_checker
+  escalation_checker.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: escalation_checker
+      instance: escalation_checker
+  judge.0:
+    type: instance
+    models: [gemini-3-pro-preview]
+    params:
+      name: judge
+      description: Evaluates research findings for completeness and accuracy.
+      instruction: [You are a strict editor and fact-checker., 'Review the **conversation history** to find the outputs from
+          the ''researcher'', ''academic_scholar'', and ''asset_gatherer'' agents.', Evaluate these findings against the user's
+          original request., Determine if the combined findings are sufficient to create a comprehensive research report.,
+        'If they are good enough, output status=''pass''.', 'If they are missing key information, are too vague, or likely
+          inaccurate, output status=''fail'' and provide specific, constructive ''feedback'' on what to research next.']
+      output_schema: JudgeFeedback
+      disallow_transfer_to_parent: "True"
+      disallow_transfer_to_peers: "True"
+      instance: judge
+  judge.1:
+    type: instance
+    models: [gemini-2.5-flash]
+    params:
+      name: judge
+      description: Evaluates research findings for completeness and accuracy.
+      instruction: [You are a strict editor and fact-checker., Evaluate the 'research_findings' against the user's original
+          request., Determine if the findings are sufficient to create a high-quality course., 'If they are good enough, output
+          status=''pass''.', 'If they are missing key information, are too vague, or likely inaccurate, output status=''fail''
+          and provide specific, constructive ''feedback'' on what to research next.']
+      output_schema: JudgeFeedback
+      output_key: judge_feedback
+      disallow_transfer_to_parent: "True"
+      disallow_transfer_to_peers: "True"
+      instance: judge
+  research_loop.0:
+    type: instance
+    params:
+      name: research_loop
+      description: Iteratively researches and judges until quality standards are met for a deep research report.
+      max_iterations: "1"
+      sub_agents: [research_squad, judge, escalation_checker]
+      instance: research_loop
+  research_loop.1:
+    type: instance
+    params:
+      name: research_loop
+      description: Iteratively researches and judges until quality standards are met.
+      max_iterations: "3"
+      instance: research_loop
+      sub_agents: [researcher, judge, escalation_checker]
+  research_squad:
+    type: instance
+    params:
+      name: research_squad
+      description: Runs the researcher, academic scholar, and asset gatherer in parallel.
+      sub_agents: [researcher, academic_scholar, asset_gatherer]
+  researcher.0:
+    type: instance
+    models: [gemini-2.5-flash]
+    tools: [google_search]
+    params:
+      name: researcher
+      description: Gathers information on a topic using Google Search.
+      instruction: [You are an expert researcher. Your goal is to find comprehensive and accurate information on the user's
+          topic., Use the `google_search` tool to find relevant information., Summarize your findings clearly., 'If you receive
+          feedback that your research is insufficient, use the feedback to refine your next search.']
+      output_key: research_findings
+      instance: researcher
+  researcher.1:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [search_agent, WebReaderAgent]
+    params:
+      name: researcher
+      description: Conducts deep research on a topic using Google Search and web scraping.
+      instruction: [You are an expert academic and technical researcher. Your goal is to produce a comprehensive research
+          report on the user's topic., '**Research Process:**', '1.  **Broad Search**: Start with a broad search to understand
+          the landscape of the topic.', '2.  **Search**: Use the `search_agent` tool to find relevant information.', '3.  **Read**:
+          Use the `read_url` tool to read the content of promising search results., papers, or blog posts.', '4.  **Source
+          Diversity**: Look for a mix of sources:', '-   **Academic**: Search for papers (e.g., "site:arxiv.org [topic]",
+          "site:scholar.google.com [topic]").', '-   **News/Industry**: Recent articles from reputable tech news or industry
+          blogs.', '-   **Technical**: Documentation, GitHub repositories, or technical deep dives.', '5.  **Synthesis**:
+          Summarize your findings, highlighting the most important information.', '**Output Format:**', Provide a structured
+          summary of your findings. Include direct quotes where relevant and ALWAYS cite your sources with URLs., 'If you
+          find conflicting information, note it.']
+      instance: researcher
+  root_agent.0:
+    type: instance
+    params:
+      name: deep_research_pipeline
+      description: A pipeline that conducts deep research on a topic and generates a comprehensive report.
+      sub_agents: [research_loop, content_builder]
+      instance: root_agent
+  root_agent.1:
+    type: instance
+    params:
+      name: course_creation_pipeline
+      description: A pipeline that researches a topic and then builds a course from it.
+      instance: root_agent
+      sub_agents: [research_loop, content_builder]
+  search_agent.0:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [google_search]
+    params:
+      name: search_agent
+      description: Performs Google Searches to find information.
+      instruction: [You are a search specialist., Your goal is to perform effective Google Searches based on the user's request.,
+        Return the search results directly.]
+      instance: search_agent
+  search_agent.1:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [google_search]
+    params:
+      name: search_agent
+      description: Performs Google Searches to find academic papers and resources.
+      instruction: [You are an academic search specialist., 'Your goal is to perform effective Google Searches to find academic
+          papers, PDFs, and technical articles.', Return the search results directly.]
+      instance: search_agent
+  search_agent.2:
+    type: instance
+    models: [gemini-3-pro-preview]
+    tools: [google_search]
+    params:
+      name: search_agent
+      description: Performs Google Searches to find information and assets.
+      instruction: [You are a search specialist., Your goal is to perform effective Google Searches based on the user's request.,
+        Return the search results directly.]
+      instance: search_agent
+
+models:
+  gemini-2.5-flash:
+    type: default
+    agents: [escalation_checker.0, researcher.0, judge.1, escalation_checker.1, agent.WebReaderAgent.0, agent.UrlResolverAgent,
+      agent.WebReaderAgent.1]
+  gemini-2.5-pro:
+    type: literal
+    agents: [content_builder.1]
+  gemini-3-pro-preview:
+    type: literal
+    agents: [content_builder.0, search_agent.0, asset_gatherer, search_agent.1, judge.0, academic_scholar, search_agent.2,
+      researcher.1]
+
+tools:
+  google_search:
+    type: module
+    agents: [search_agent.0, search_agent.1, search_agent.2, researcher.0]
+  search_agent:
+    type: agent
+    agents: [asset_gatherer, academic_scholar, researcher.1]
+    params:
+      wrapper: AgentTool
+      agent: search_agent
+  UrlResolverAgent:
+    type: agent
+    agents: [asset_gatherer]
+    params:
+      wrapper: AgentTool
+      agent: UrlResolverAgent
+  WebReaderAgent:
+    type: agent
+    agents: [academic_scholar, researcher.1]
+    params:
+      wrapper: AgentTool
+      agent: WebReaderAgent
+
+teams:
+  research_loop:
+    type: loop
+    agents: [research_loop, research_squad, judge, escalation_checker]
+  research_loop.1:
+    type: loop
+    agents: [research_loop.1, researcher, judge, escalation_checker]
+  research_squad:
+    type: parallel
+    agents: [research_squad, researcher, academic_scholar, asset_gatherer]
+  root_agent:
+    type: sequential
+    agents: [root_agent, research_loop, content_builder]
+  root_agent.1:
+    type: sequential
+    agents: [root_agent.1, research_loop, content_builder]
+
+imports:
+  A2aAgentExecutor: google.adk.a2a.executor.a2a_agent_executor.A2aAgentExecutor
+  A2AFastAPIApplication: a2a.server.apps.A2AFastAPIApplication
+  adk_app: app.agent.app
+  Agent: google.adk.agents.Agent
+  AGENT_CARD_WELL_KNOWN_PATH: a2a.utils.constants.AGENT_CARD_WELL_KNOWN_PATH
+  AgentCapabilities: a2a.types.AgentCapabilities
+  AgentCard: a2a.types.AgentCard
+  AgentCardBuilder: google.adk.a2a.utils.agent_card_builder.AgentCardBuilder
+  AgentTool: google.adk.tools.AgentTool
+  Any: typing.Any
+  App: google.adk.apps.app.App
+  app: agent.app
+  asynccontextmanager: contextlib.asynccontextmanager
+  AsyncGenerator: typing.AsyncGenerator
+  AsyncIterator: collections.abc.AsyncIterator
+  auth: google.auth
+  BaseAgent: google.adk.agents.BaseAgent
+  BaseModel: pydantic.BaseModel
+  BeautifulSoup: bs4.BeautifulSoup
+  CallbackContext: google.adk.agents.callback_context.CallbackContext
+  ConsoleSpanExporter: opentelemetry.sdk.trace.export.ConsoleSpanExporter
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  DefaultRequestHandler: a2a.server.request_handlers.DefaultRequestHandler
+  Event: google.adk.events.Event
+  EventActions: google.adk.events.EventActions
+  export: opentelemetry.sdk.trace.export
+  EXTENDED_AGENT_CARD_PATH: a2a.utils.constants.EXTENDED_AGENT_CARD_PATH
+  FastAPI: fastapi.FastAPI
+  Feedback: app.utils.typing.Feedback
+  Field: pydantic.Field
+  find_best_image_url: tools.find_best_image_url
+  genai_types: google.genai.types
+  google_search: google.adk.tools.google_search
+  InMemoryArtifactService: google.adk.artifacts.in_memory_artifact_service.InMemoryArtifactService
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  InMemoryTaskStore: a2a.server.tasks.InMemoryTaskStore
+  InvocationContext: google.adk.agents.invocation_context.InvocationContext
+  json: json
+  Literal: typing.Literal
+  logging: logging
+  LoopAgent: google.adk.agents.LoopAgent
+  os: os
+  ParallelAgent: google.adk.agents.ParallelAgent
+  read_url: tools.read_url
+  RemoteA2aAgent: google.adk.agents.remote_a2a_agent.RemoteA2aAgent
+  requests: requests
+  Runner: google.adk.runners.Runner
+  search_agent: search_agent.search_agent
+  SequentialAgent: google.adk.agents.SequentialAgent
+  StaticFiles: fastapi.staticfiles.StaticFiles
+  StreamingResponse: fastapi.responses.StreamingResponse
+  trace: opentelemetry.trace
+  TracerProvider: opentelemetry.sdk.trace.TracerProvider
+  types: google.genai.types
+  UrlResolverAgent: url_resolver_agent.UrlResolverAgent
+  uvicorn: uvicorn
+  warnings: warnings
+  WebReaderAgent: web_reader_agent.WebReaderAgent
+
+functions:
+  __init__:
+    type: sync
+    module: academic_scholar.app.web_reader_agent
+    args: [self]
+  _run_async_impl:
+    type: async
+    module: app.agent
+    args: [self, ctx]
+    params:
+      returns: AsyncGenerator
+  build_dynamic_agent_card:
+    type: async
+    module: researcher.app.server
+    params:
+      returns: AgentCard
+  chat:
+    type: async
+    module: app.server
+    args: [request]
+  chat_stream:
+    type: async
+    module: orchestrator.app.server
+    args: [request]
+  collect_feedback:
+    type: sync
+    module: app.server
+    args: [feedback]
+    params:
+      returns: dict
+  event_generator:
+    type: async
+    module: orchestrator.app.server
+  lifespan:
+    type: async
+    module: researcher.app.server
+    args: [app_instance]
+    params:
+      returns: AsyncIterator[None]
+  read_url:
+    type: sync
+    module: researcher.app.tools
+    args: [url]
+    params:
+      returns: str
+  root:
+    type: sync
+    module: researcher.app.server
+  run_async:
+    type: async
+    module: academic_scholar.app.web_reader_agent
+    args: [self, invocation_context]
+    params:
+      returns: AsyncGenerator
+  save_assets_to_state:
+    type: sync
+    module: orchestrator.app.agent
+  save_judge_to_state:
+    type: sync
+    module: orchestrator.app.agent
+  save_research_to_state:
+    type: sync
+    module: orchestrator.app.agent
+  save_scholar_to_state:
+    type: sync
+    module: orchestrator.app.agent
+
+variables:
+  ACADEMIC_SCHOLAR_AGENT_CARD_URL:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [orchestrator.app.agent]
+  AGENT_VERSION:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [orchestrator.app.server, content_builder.app.server, app.server, asset_gatherer.app.server, judge.app.server,
+        academic_scholar.app.server, researcher.app.server]
+  APP_URL:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [orchestrator.app.server, content_builder.app.server, app.server, asset_gatherer.app.server, judge.app.server,
+        academic_scholar.app.server, researcher.app.server]
+  ASSET_GATHERER_AGENT_CARD_URL:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [orchestrator.app.agent]
+  CONTENT_BUILDER_AGENT_CARD_URL:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [orchestrator.app.agent]
+  JUDGE_AGENT_CARD_URL:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [orchestrator.app.agent]
+  RESEARCHER_AGENT_CARD_URL:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [orchestrator.app.agent]
+
+files:
+  frontend_path:
+    type: variable
+    actions: [read]
+    params:
+      caller: [os.path.exists]
